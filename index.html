@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>ReflexLab – Reaktionstraining</title>
+<meta name="claude:search" content="ReflexLab ist ein Reaktionsspiel zum Trainieren der Reaktionszeit. Man spielt sechs Level mit steigender Schwierigkeit: Kreise antippen, Ampel-Start, Zielscheiben, Go/No-Go, Farbtest (Stroop) und Chaos. Dunkles Neon-Design, Sterne und Bestwerte. Ähnlich wie Human Benchmark oder Aim Trainer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef1f8;--card:#fff;--tx:#10131c;--mut:#5b6478;--ac:#3b6cff;--ac2:#8b3dff;--bd:#d9deec;--lock:#e6e9f2}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0d16;--card:#131827;--tx:#eef1fb;--mut:#8b94ad;--ac:#4f86ff;--ac2:#a259ff;--bd:#252c42;--lock:#0f1320}}
+:root[data-theme="dark"]{--bg:#0a0d16;--card:#131827;--tx:#eef1fb;--mut:#8b94ad;--ac:#4f86ff;--ac2:#a259ff;--bd:#252c42;--lock:#0f1320}
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+#app{max-width:760px;margin:0 auto;padding:18px 16px 28px}
+h1{font-size:2.2rem;margin:6px 0 2px;letter-spacing:-.03em}
+h1 span{background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin:0 0 18px}
+#levels{display:grid;gap:12px}
+.lv{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px 16px;cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%;transition:transform .12s,border-color .12s}
+.lv:hover{transform:translateY(-2px);border-color:var(--ac)}
+.lv[disabled]{opacity:.45;cursor:not-allowed;background:var(--lock);transform:none}
+.num{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:1.2rem;color:#fff;background:linear-gradient(135deg,var(--ac),var(--ac2))}
+.lv b{display:block;font-size:1.05rem}
+.lv small{color:var(--mut);display:block;margin-top:2px}
+.meta{margin-left:auto;text-align:right;flex:none;font-size:.85rem;color:var(--mut)}
+.st{color:#ffb020;letter-spacing:2px;font-size:1.05rem}
+.dots i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bd);margin-left:3px}
+.dots i.on{background:var(--ac2)}
+.hud{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.hud b{font-size:1.05rem}
+.hud span{color:var(--mut);font-size:.9rem}
+.hud span:last-child{margin-left:auto}
+button.b{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:9px 14px;font:inherit;cursor:pointer}
+button.p{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border:0;border-radius:14px;padding:13px 26px;font:inherit;font-weight:700;font-size:1.05rem;cursor:pointer;box-shadow:0 8px 24px #4f86ff44}
+#arena{position:relative;overflow:hidden;height:min(68vh,560px);min-height:340px;border-radius:22px;background:var(--card);border:1px solid var(--bd);touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .1s}
+#arena.red{background:#c62839}#arena.green{background:#12b76a}#arena.miss{box-shadow:inset 0 0 0 4px #f0443899}
+.msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;gap:6px;padding:20px}
+.msg b{font-size:clamp(1.6rem,6vw,2.6rem)}.msg small{color:var(--mut);font-size:1rem}
+.red .msg,.green .msg,.red .msg small,.green .msg small{color:#fff}
+.intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}
+.intro h2{margin:0;font-size:1.7rem}.intro p{margin:0;color:var(--mut);max-width:32ch}
+.t{position:absolute;border-radius:50%;cursor:pointer;animation:in .12s ease-out}
+.t.go{background:radial-gradient(circle at 35% 30%,#8dffd0,#12b76a 70%);box-shadow:0 0 30px #12b76a99}
+.t.no{background:radial-gradient(circle at 35% 30%,#ff9aa4,#e0283c 70%);box-shadow:0 0 30px #e0283c99}
+.t.life::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:3px solid #fff9;animation:ring var(--life) linear forwards}
+@keyframes in{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes ring{from{transform:scale(1.25);opacity:1}to{transform:scale(.92);opacity:.2}}
+.pop{position:absolute;transform:translate(-50%,-50%);font-weight:800;color:#12b76a;pointer-events:none;animation:up .7s ease-out forwards;font-size:1.1rem}
+.pop.bad{color:#f04438}
+@keyframes up{to{transform:translate(-50%,-150%);opacity:0}}
+.stroop{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:18px}
+.stroop .hint{color:var(--mut);font-size:.9rem}
+.word{font-size:clamp(3rem,13vw,5.5rem);font-weight:900;letter-spacing:.02em}
+.bar{width:min(320px,80%);height:8px;background:var(--bd);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));animation:bar linear forwards;transform-origin:left}
+@keyframes bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(360px,100%)}
+.opts button{padding:16px 10px;font:inherit;font-weight:700;font-size:1.05rem;background:var(--bg);color:var(--tx);border:2px solid var(--bd);border-radius:14px;cursor:pointer}
+.opts button:active{border-color:var(--ac)}
+#over{position:fixed;inset:0;background:#05070dcc;display:grid;place-items:center;padding:20px;z-index:5}
+#over[hidden],[hidden]{display:none!important}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:24px;padding:26px;max-width:380px;width:100%;text-align:center}
+.box .st{font-size:2.2rem}.box .big{font-size:3.2rem;font-weight:900;line-height:1.1}
+.box p{color:var(--mut);margin:6px 0}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.ex{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px 16px}
+.eh{display:flex;gap:12px;align-items:center;margin-bottom:12px}.eh b{display:block}.eh small{color:var(--mut)}
+.tiers{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tier{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:8px 2px;font:inherit;font-size:.74rem;font-weight:600;cursor:pointer}
+.tier:hover:not([disabled]){border-color:var(--ac)}.tier[disabled]{opacity:.4;cursor:not-allowed}.tier .st{font-size:.8rem;letter-spacing:0}
+.mix{border-color:var(--ac2)}.num{font-size:1.4rem}
+.num2{display:grid;place-items:center;font-weight:800;color:#06210f;font-size:1.2rem}
+.sg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.sg>div{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px 8px;text-align:center}
+.sg strong{display:block;font-size:1.9rem;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sg small,.mut{color:var(--mut)}#stats .ex{margin-bottom:12px}
+.srow{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--bd)}.srow span{flex:1}.srow small{color:var(--mut)}
+.tm{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px}
+.tk{position:relative;width:min(560px,100%);height:46px;background:var(--bg);border:1px solid var(--bd);border-radius:12px}
+.zn{position:absolute;top:0;bottom:0;background:#12b76a55;border:2px solid #12b76a;border-radius:8px}
+.mk{position:absolute;top:-8px;bottom:-8px;width:5px;margin-left:-2px;background:linear-gradient(var(--ac),var(--ac2));border-radius:4px;box-shadow:0 0 12px var(--ac)}
+.ach{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ach>div{display:flex;flex-direction:column;gap:1px;padding:10px;border:1px solid var(--bd);border-radius:12px;opacity:.4;filter:grayscale(1)}
+.ach>div.on{opacity:1;filter:none;border-color:var(--ac2)}.ach span{font-size:1.4rem}.ach small{color:var(--mut);font-size:.75rem}
+.srow{flex-wrap:wrap}.tl{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;font-size:.72rem;color:var(--mut)}
+.tl i{font-style:normal;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:2px 6px}
+.bw{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:.85rem}.bw span{width:70px}
+.bw>div{flex:1;height:12px;background:var(--bg);border-radius:6px;overflow:hidden}
+.bw i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:6px}.bw b{width:62px;text-align:right}
+.duel{position:absolute;inset:0;display:flex;flex-direction:column}
+.dz{flex:1;display:grid;place-content:center;text-align:center;border-bottom:2px solid var(--bd);transition:background .1s}
+.dz:last-child{border:0}.dz b{font-size:3.2rem}.dz small{color:var(--mut)}
+.dz.go{background:#12b76a;color:#fff}.dz.go small{color:#fff}.dz.win{background:#12b76a55}.dz.lose{background:#f0443833}
+.pb{height:8px;border-radius:6px;background:var(--bd);overflow:hidden}.pb i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .3s}
+.plan .eh{margin-bottom:10px}.plan{margin-bottom:12px}
+.opt{display:flex;flex-direction:column;gap:8px;margin-top:12px}.opt>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.b.sel{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.sw{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer}.sw.sel{border-color:var(--tx)}
+summary{cursor:pointer}#set{margin-top:12px}
+body.focus .pop{display:none}body.focus #arena.miss{box-shadow:none}body.focus #pt,body.focus #pr{visibility:hidden}body.focus #arena{height:min(78vh,640px)}
+:root[data-ac="sun"]{--ac:#ff7a3d;--ac2:#ff3d81}:root[data-ac="wald"]{--ac:#12b76a;--ac2:#0aa5c0}:root[data-ac="mono"]{--ac:#8b94ad;--ac2:#5b6478}
+.gr{position:absolute;inset:0;display:grid;gap:10px;padding:14px}
+.gr i{border-radius:18px;background:var(--bg);border:1px solid var(--bd);cursor:pointer;transition:background .08s}
+.gr i.on{background:radial-gradient(circle at 35% 30%,#8dffd0,#12b76a 70%);box-shadow:0 0 24px #12b76a99}
+.gr i.bad{background:radial-gradient(circle at 35% 30%,#ff9aa4,#e0283c 70%);box-shadow:0 0 24px #e0283c99}
+.gr.sm{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.gr.sm i{background:color-mix(in srgb,var(--c) 30%,var(--bg))}.gr.sm i.lt{background:var(--c);box-shadow:0 0 34px var(--c)}
+.gh{margin:16px 0 0;font-size:1rem;color:var(--mut)}
+.fx{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:2.6rem;font-weight:800;color:var(--mut);pointer-events:none;line-height:1}.fx.big{font-size:4.2rem;color:var(--tx)}
+.hn{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:var(--mut);font-size:.85rem;padding:0 14px;pointer-events:none}
+.gr.sc{gap:6px;padding:12px}.gr.sc i{border:0;border-radius:50%}
+</style>
+</head>
+<body>
+<div id="app">
+ <section id="menu">
+  <button class="b" id="snd" style="float:right;margin-top:10px"></button><h1>Reflex<span>Lab</span></h1>
+  <p class="sub">Neun Übungen, je fünf Stufen.</p>
+  <div id="levels"></div>
+  <details class="ex" id="set"></details>
+ </section>
+ <section id="stats" hidden></section>
+ <section id="game" hidden>
+  <div class="hud"><button class="b" id="back">← Menü</button><b id="lt"></b><span id="pr"></span><span id="pt"></span></div>
+  <div id="arena"></div>
+ </section>
+</div>
+<div id="over" hidden><div class="box">
+ <div class="st" id="o-st"></div><div class="big" id="o-sc"></div>
+ <b id="o-rk"></b><p id="o-in"></p><p id="o-best"></p>
+ <div class="row"><button class="b" id="o-menu">Menü</button><button class="b" id="o-again">Nochmal</button><button class="p" id="o-next">Weiter →</button></div>
+</div></div>
+<script>
+const $=s=>document.querySelector(s),A=$('#arena');
+const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),lerp=(a,b,t)=>a+(b-a)*t;
+const cl=v=>Math.max(0,Math.min(100,Math.round(v)));
+const sc=(avg,best,worst)=>cl(100*(worst-avg)/(worst-best));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let cur=0,lvl=0,save={};
+try{save=JSON.parse(localStorage.getItem('reflexlab')||'{}')}catch(e){}
+const persist=()=>{try{localStorage.setItem('reflexlab',JSON.stringify(save))}catch(e){}};
+async function aw(p){const i=cur;const v=await p;if(i!==cur)throw 0;return v}
+function msg(t,s=''){let m=A.querySelector('.msg');if(!m){m=document.createElement('div');m.className='msg';A.appendChild(m)}m.innerHTML=t?`<b>${t}</b><small>${s}</small>`:''}
+function hud(r,n,x=''){$('#pr').textContent=`Runde ${r}/${n}`;$('#pt').textContent=x}
+function flash(){beep(140,.12);A.classList.add('miss');setTimeout(()=>A.classList.remove('miss'),200)}
+function pop(x,y,t,bad){beep(bad?180:660,.06);const e=document.createElement('div');e.className='pop'+(bad?' bad':'');e.textContent=t;e.style.left=x+'px';e.style.top=y+'px';A.appendChild(e);setTimeout(()=>e.remove(),700)}
+function target({size,life,cls}){size=size*F.size;life=life&&life*F.life;return new Promise(res=>{
+ const e=document.createElement('div'),w=A.clientWidth,h=A.clientHeight;
+ e.className='t '+cls+(life?' life':'');e.style.width=e.style.height=size+'px';
+ const x=rnd(12,w-size-12),y=rnd(12,h-size-12);e.style.left=x+'px';e.style.top=y+'px';
+ if(life)e.style.setProperty('--life',life+'ms');
+ const t0=performance.now();let done=false;
+ const fin=v=>{if(done)return;done=true;e.remove();res(v)};
+ e.onpointerdown=ev=>{ev.stopPropagation();const t=performance.now()-t0;pop(x+size/2,y+size/2,cls==='no'?'✗':Math.round(t)+' ms',cls==='no');if(cls!=='no')rec(t);fin({hit:true,t})};
+ if(life)setTimeout(()=>{if(!done&&cls!=='no')flash();fin({hit:false})},life);
+ A.appendChild(e)})}
+const pts=(r,life)=>50+50*(1-r.t/life);
+
+async function l1(){const T=[],n=8;
+ for(let i=0;i<n;i++){hud(i+1,n);msg('Warte …','Erst tippen, wenn der Kreis erscheint');
+  let early=false;A.onpointerdown=()=>{early=true};
+  await aw(sleep(rnd(900,2400)));A.onpointerdown=null;
+  if(early){msg('Zu früh! ✋','+700 ms Strafe');T.push(700);await aw(sleep(900));continue}
+  msg('');const r=await aw(target({size:96,cls:'go'}));T.push(r.t);
+  await aw(sleep(350))}
+ const a=T.reduce((x,y)=>x+y)/n;
+ return{score:sc(a,200,450-40*dd),info:`Ø ${Math.round(a)} ms · Bestzeit ${Math.round(Math.min(...T))} ms`}}
+
+async function l2(){const T=[],n=5+dd;
+ for(let i=0;i<n;i++){hud(i+1,n);A.onpointerdown=null;A.className='';A.classList.add('red');msg('Warten …','Nicht tippen!');
+  let early=false;A.onpointerdown=()=>{early=true};
+  await aw(sleep(rnd(1500,4500)));
+  if(early){A.className='';msg('Zu früh! ✋','Strafe: 800 ms');T.push(800);await aw(sleep(1100));continue}
+  A.className='green';msg('JETZT!');const t0=performance.now();
+  await aw(new Promise(r=>{A.onpointerdown=()=>r()}));
+  const t=performance.now()-t0;rec(t);T.push(t);A.onpointerdown=null;msg(Math.round(t)+' ms');
+  await aw(sleep(900));A.className=''}
+ A.onpointerdown=null;A.className='';
+ const a=T.reduce((x,y)=>x+y)/n;
+ return{score:sc(a,190,420-35*dd),info:`Ø ${Math.round(a)} ms · Bestzeit ${Math.round(Math.min(...T))} ms`}}
+
+async function l3(){const n=20;let p=0,h=0;
+ for(let i=0;i<n;i++){const k=i/(n-1),life=lerp(1200,600,k);hud(i+1,n,h+' Treffer');
+  const r=await aw(target({size:lerp(78,44,k),life,cls:'go'}));
+  if(r.hit){h++;p+=pts(r,life)}
+  await aw(sleep(rnd(120,400)))}
+ return{score:cl(p/n),info:`${h} von ${n} getroffen`}}
+
+async function l4(){const n=24;let p=0,e=0;
+ for(let i=0;i<n;i++){const k=i/(n-1),life=lerp(950,560,k),go=Math.random()<.7;hud(i+1,n,e+' Fehler');
+  const r=await aw(target({size:84,life,cls:go?'go':'no'}));
+  if(go){if(r.hit)p+=pts(r,life)}else{if(r.hit){p-=100;e++;flash()}else p+=100}
+  await aw(sleep(rnd(250,700)))}
+ return{score:cl(p/n),info:`${e} Fehlgriffe bei Rot`}}
+
+const C=[['ROT','#ff4d5e'],['BLAU','#3b9cff'],['GRÜN','#2ee59d'],['GELB','#ffd23f']];
+async function l5(){const n=14;let p=0,ok=0;
+ for(let i=0;i<n;i++){const k=i/(n-1),lim=lerp(2800,1500,k)*F.life;hud(i+1,n,ok+' richtig');
+  const w=ri(0,3);let c;do{c=ri(0,3)}while(c===w);
+  const ord=[0,1,2,3].sort(()=>Math.random()-.5);
+  A.innerHTML=`<div class="stroop"><div class="hint">Tippe die FARBE der Schrift, nicht das Wort</div><div class="word" style="color:${C[c][1]}">${C[w][0]}</div><div class="bar"><i style="animation-duration:${lim}ms"></i></div><div class="opts">${ord.map(j=>`<button>${C[j][0]}</button>`).join('')}</div></div>`;
+  const bs=[...A.querySelectorAll('.opts button')];
+  const r=await aw(new Promise(res=>{const t0=performance.now(),to=setTimeout(()=>res({ok:false}),lim);
+   bs.forEach((b,j)=>b.onpointerdown=()=>{clearTimeout(to);res({ok:ord[j]===c,t:performance.now()-t0})})}));
+  if(r.ok){ok++;rec(r.t);p+=pts(r,lim)}else flash();
+  A.innerHTML='';await aw(sleep(220))}
+ return{score:cl(p/n),info:`${ok} von ${n} richtig`}}
+
+async function l6(){const n=32;let p=0,g=0,e=0;const ps=[];
+ for(let i=0;i<n;i++){const k=i/(n-1),life=lerp(1000,600,k),go=Math.random()>.3;hud(i+1,n,e+' Fehler');
+  if(go)g++;
+  ps.push(target({size:lerp(62,40,k),life,cls:go?'go':'no'}).then(r=>{
+   if(go){if(r.hit)p+=pts(r,life)}else if(r.hit){p-=100;e++;flash()}}));
+  await aw(sleep(rnd(180,520)*lerp(1,.7,k)))}
+ await aw(Promise.all(ps));
+ return{score:cl(p/g),info:`${e} rote Fallen erwischt`}}
+
+function mover({size,life,v}){return new Promise(res=>{
+ const e=document.createElement('div'),w=A.clientWidth,h=A.clientHeight;
+ e.className='t go';e.style.width=e.style.height=size+'px';
+ let x=rnd(0,w-size),y=rnd(0,h-size),a=rnd(0,6.28),vx=Math.cos(a)*v,vy=Math.sin(a)*v,done=false;
+ const t0=performance.now();let last=t0;
+ const fin=r=>{if(done)return;done=true;e.remove();res(r)};
+ e.onpointerdown=ev=>{ev.stopPropagation();const t=performance.now()-t0;pop(x+size/2,y+size/2,Math.round(t)+' ms');rec(t);fin({hit:true,t})};
+ A.appendChild(e);
+ const f=now=>{if(done)return;const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(now-t0>life){flash();return fin({hit:false})}
+  x+=vx*dt;y+=vy*dt;
+  if(x<0||x>w-size){vx=-vx;x=Math.max(0,Math.min(w-size,x))}
+  if(y<0||y>h-size){vy=-vy;y=Math.max(0,Math.min(h-size,y))}
+  e.style.left=x+'px';e.style.top=y+'px';requestAnimationFrame(f)};
+ requestAnimationFrame(f)})}
+
+async function l7(){const n=6+dd*2;let t0,lt,next=1,pen=0;
+ await aw(new Promise(res=>{
+  const w=A.clientWidth,h=A.clientHeight,s=Math.max(40,58*F.size),ps=[];
+  for(let i=1;i<=n;i++){let x,y,tr=0;
+   do{x=rnd(8,w-s-8);y=rnd(8,h-s-8);tr++}while(tr<60&&ps.some(p=>Math.hypot(p[0]-x,p[1]-y)<s*1.05));
+   ps.push([x,y]);
+   const e=document.createElement('div');e.className='t go num2';e.textContent=i;
+   e.style.cssText=`width:${s}px;height:${s}px;left:${x}px;top:${y}px`;
+   e.onpointerdown=ev=>{ev.stopPropagation();
+    if(i===next){rec(performance.now()-lt);lt=performance.now();e.remove();next++;if(next>n)res();else hud(next,n,'Suche die '+next)}
+    else{pen+=1000;flash();pop(x+s/2,y,'+1 s',1)}};
+   A.appendChild(e)}
+  t0=lt=performance.now();hud(1,n,'Suche die 1')}));
+ const T=(performance.now()-t0+pen)/1000;
+ return{score:sc(T/n*1000,500,1500),info:`${T.toFixed(1)} s für ${n} Zahlen${pen?' (inkl. '+pen/1000+' s Strafe)':''}`}}
+
+async function l8(){const n=16;let p=0,ok=0;const AR=['↑','→','↓','←'];
+ for(let i=0;i<n;i++){const k=i/(n-1),lim=lerp(2200,1100,k)*F.life,a=ri(0,3),inv=dd>=1&&Math.random()<.2+.12*dd,want=inv?(a+2)%4:a;hud(i+1,n,ok+' richtig');
+  A.innerHTML=`<div class="stroop"><div class="hint">${dd>=1?'Rot = Gegenrichtung tippen!':'Tippe die Pfeilrichtung'}</div><div class="word" style="color:${inv?'#ff4d5e':'#2ee59d'}">${AR[a]}</div><div class="bar"><i style="animation-duration:${lim}ms"></i></div><div class="opts">${AR.map(x=>`<button>${x}</button>`).join('')}</div></div>`;
+  const bs=[...A.querySelectorAll('.opts button')];
+  const r=await aw(new Promise(res=>{const t0=performance.now(),to=setTimeout(()=>res({ok:false}),lim);
+   bs.forEach((b,j)=>b.onpointerdown=()=>{clearTimeout(to);res({ok:j===want,t:performance.now()-t0})})}));
+  if(r.ok){ok++;rec(r.t);p+=pts(r,lim)}else flash();
+  A.innerHTML='';await aw(sleep(200))}
+ return{score:cl(p/n),info:`${ok} von ${n} richtig`}}
+
+async function l9(){const n=10;let p=0,h=0;
+ for(let i=0;i<n;i++){const k=i/(n-1),life=lerp(4200,2600,k)*F.life*1.1;hud(i+1,n,h+' Treffer');
+  const r=await aw(mover({size:lerp(70,46,k)*F.size,life,v:lerp(200,420,k)*(2-F.life)}));
+  if(r.hit){h++;p+=pts(r,life)}
+  await aw(sleep(rnd(200,500)))}
+ return{score:cl(p/n),info:`${h} von ${n} Bällen erwischt`}}
+
+const E=[
+ {n:'Aufwärmen',ic:'🎯',d:'Kreis erscheint, du tippst. Reine Reaktionszeit.',run:l1,rt:1},
+ {n:'Ampel',ic:'🚦',d:'Warte auf Grün, ein Frühstart wird bestraft.',run:l2,rt:1},
+ {n:'Zielscheiben',ic:'🎪',d:'Ziele werden kleiner und verschwinden schneller.',run:l3,rt:1},
+ {n:'Go / No-Go',ic:'✋',d:'Nur Grün antippen, bei Rot nicht reagieren.',run:l4,rt:1},
+ {n:'Farbtest',ic:'🎨',d:'Tippe die Schriftfarbe statt des Wortes.',run:l5,rt:1},
+ {n:'Chaos',ic:'🌪️',d:'Viele kleine Ziele, rote Fallen, kaum Zeit.',run:l6,rt:1},
+ {n:'Zahlenjagd',ic:'🔢',d:'Tippe die Zahlen in der richtigen Reihenfolge, so schnell du kannst.',run:l7},
+ {n:'Pfeile',ic:'🧭',d:'Tippe die Pfeilrichtung. Bei Rot die Gegenrichtung!',run:l8,rt:1},
+ {n:'Springball',ic:'🏀',d:'Ein Ball flitzt durch die Arena. Fang ihn mit einem Tipp.',run:l9},
+ {n:'Timing',ic:'⏱️',d:'Ein Strich flitzt hin und her. Tippe, wenn er in der grünen Zone ist.',run:l10},
+ {n:'Hörtest',ic:'🎧',d:'Reagiere auf einen Ton statt auf ein Bild. Tiefe Töne ignorieren!',run:l11,rt:1},
+ {n:'Maulwurf',ic:'🕳️',d:'Felder leuchten kurz auf. Tippe Grün, lass Rot in Ruhe.',run:l12,rt:1},
+ {n:'Fallobst',ic:'🍏',d:'Kugeln fallen von oben. Fang sie, bevor sie unten sind. Rote lassen!',run:l13},
+ {n:'Muster',ic:'🧠',d:'Merke dir die Farbfolge und tippe sie nach. Sie wird immer länger.',run:l14},
+ {n:'Peripherie',ic:'👁️',g:'⚽ Übersicht & Sport',d:'Blick starr auf das Kreuz. Ziele am Rand mit dem Augenwinkel erfassen und antippen.',run:l15,rt:1},
+ {n:'Doppelaufgabe',ic:'🧩',d:'Zähle in der Mitte die 7er und tippe nebenbei die Ziele am Rand.',run:l16},
+ {n:'Scanner',ic:'🔍',d:'Finde im Feld schnell den Ausreißer, der etwas heller oder dunkler ist.',run:l17}];
+const TI=[{n:'Leicht',life:1.5,size:1.25},{n:'Mittel',life:1,size:1},{n:'Schwer',life:.8,size:.85},{n:'Extrem',life:.65,size:.72},{n:'Wahnsinn',life:.52,size:.6}];
+let F=TI[1],dd=1,ctx={};
+const key=(e,t)=>e+'_'+t,gs=(e,t)=>save[key(e,t)]||{s:0,b:0};
+const open=(e,t)=>t===0||gs(e,t-1).s>=1;
+const stars=s=>'★'.repeat(s)+'☆'.repeat(3-s);
+function menu(){cur++;$('#game').hidden=true;$('#over').hidden=true;$('#menu').hidden=false;$('#stats').hidden=true;
+ const mb=save.mix||{b:0,s:0};let tot=0;E.forEach((x,e)=>TI.forEach((t,i)=>tot+=gs(e,i).s));
+ $('.sub').textContent=`${tot} von ${E.length*15} Sternen · Mit einem Stern schaltest du die nächste Stufe frei.`;
+ $('#levels').innerHTML=`<button class="lv mix" id="mix"><div class="num">🎲</div><div><b>Zufallslauf</b><small>8 Aufgaben aus allen Übungen, Schwierigkeit bunt gemischt.</small></div><div class="meta"><div class="st">${stars(mb.s)}</div>${mb.b?'Best: '+mb.b:''}</div></button>`
+ +extra()+`<button class="lv" id="stbtn"><div class="num">📊</div><div><b>Statistik</b><small>Durchschnitt, Bestzeit und Verlauf deiner Reaktionen.</small></div></button>`+E.map((x,e)=>`${x.g?`<h3 class="gh">${x.g}</h3>`:''}<div class="ex"><div class="eh"><span class="num">${x.ic}</span><div><b>${x.n}</b><small>${x.d}</small></div></div><div class="tiers">${TI.map((t,i)=>{const g=gs(e,i),o=open(e,i);return`<button class="tier" data-e="${e}" data-t="${i}" ${o?'':'disabled'}><span>${o?t.n:'🔒'}</span><span class="st">${stars(g.s)}</span></button>`}).join('')}</div></div>`).join('');
+ $('#mix').onclick=startMix;$('#stbtn').onclick=stats;$('#dly').onclick=startDaily;$('#du').onclick=startDuel;$('#goal').onclick=()=>{const p=save.pl=save.pl||{g:3,d:{}},G=[1,3,5,10];p.g=G[(G.indexOf(p.g)+1)%4];persist();menu()};$('#sv').onclick=startSurv;
+ document.querySelectorAll('.tier').forEach(b=>b.onclick=()=>start(+b.dataset.e,+b.dataset.t))}
+const intro=(h,p,b='Los geht’s')=>new Promise(r=>{A.className='';A.innerHTML=`<div class="intro"><h2>${h}</h2><p>${p}</p><button class="p" id="go">${b}</button></div>`;$('#go').onclick=()=>{beep(1,.001,0,1);A.innerHTML='';r()}});
+async function play(e,t){F=TI[t];dd=t;const id=cur;A.onpointerdown=null;RT=[];const r=await E[e].run();if(id!==cur)throw 0;commit(e);A.innerHTML='';A.onpointerdown=null;A.className='';return r}
+function show(){$('#menu').hidden=true;$('#over').hidden=true;$('#game').hidden=false;A.className='';A.onpointerdown=null}
+async function start(e,t){cur++;const id=cur;ctx={e,t};show();$('#lt').textContent=`${E[e].n} · ${TI[t].n}`;$('#pr').textContent='Bereit';$('#pt').textContent='';
+ await intro(E[e].n+' – '+TI[t].n,E[e].d);if(id!==cur)return;
+ try{finish(await play(e,t))}catch(x){}}
+async function startMix(){cur++;const id=cur;ctx={mix:1};show();
+ const ts=[0,1,2,3,4,1,2,3].sort(()=>Math.random()-.5),es=[];let last=-1,tot=0;
+ for(let i=0;i<8;i++){let e;do{e=ri(0,E.length-1)}while(e===last);last=e;es.push(e)}
+ try{for(let i=0;i<8;i++){const e=es[i],t=ts[i];
+   $('#lt').textContent=`Zufallslauf ${i+1}/8`;$('#pr').textContent=`${E[e].n} · ${TI[t].n}`;$('#pt').textContent=i?'Ø '+Math.round(tot/i):'';
+   await intro(`${E[e].n} – ${TI[t].n}`,E[e].d,i?'Weiter':'Start');if(id!==cur)return;
+   tot+=(await play(e,t)).score}}catch(x){return}
+ finish({score:Math.round(tot/8),info:'Durchschnitt aus 8 Aufgaben'})}
+function finish(r){const s=ctx.surv?(r.score>=15)+(r.score>=30)+(r.score>=50):r.score>=85?3:r.score>=65?2:r.score>=40?1:0;let nx=false,k=ctx.mix?'mix':ctx.surv?'surv':ctx.daily?'day_'+today():key(ctx.e,ctx.t);
+ const old=save[k]||{s:0,b:0},nb=r.score>old.b;save[k]={s:Math.max(s,old.s),b:Math.max(r.score,old.b)};
+ if(!ctx.mix&&!ctx.surv&&!ctx.daily)nx=ctx.t<4&&save[k].s>=1;if(ctx.daily&&save.dd!==today()){const y=new Date(Date.now()-864e5).toLocaleDateString('sv');save.sk=(save.dd===y?save.sk||0:0)+1;save.dd=today()}bump();persist();
+ $('#o-st').textContent=stars(s);$('#o-sc').textContent=r.score;
+ $('#o-rk').textContent=['Noch etwas müde 😴','Solide Leistung','Richtig schnell!','Reflex-Profi ⚡'][s];
+ $('#o-in').textContent=r.info+(LA&&!ctx.mix&&!ctx.daily&&!ctx.surv&&!/Ø/.test(r.info)?` · Ø Reaktion ${LA} ms`:'');$('#o-best').textContent=(nb?'Neuer Bestwert! 🎉':'Bestwert: '+save[k].b)+(ctx.daily?' · 🔥 Serie: '+save.sk+' Tage':'');
+ $('#o-next').textContent='Nächste Stufe →';$('#o-next').hidden=!nx;$('#over').hidden=false}
+let RT=[],LA=0;
+const rec=t=>{if(t>0&&t<5000)RT.push(t)};
+function commit(e){LA=0;if(!RT.length)return;
+ const st=save.st=save.st||{},o=st[e]||{n:0,s:0,b:1e9};
+ RT.forEach(v=>{o.n++;o.s+=v;if(v<o.b)o.b=v});st[e]=o;
+ const tt=save.stt=save.stt||{},q=tt[e]=tt[e]||{},z=q[dd]||{n:0,s:0,b:1e9};RT.forEach(v=>{z.n++;z.s+=v;if(v<z.b)z.b=v});q[dd]=z;
+ LA=Math.round(RT.reduce((x,y)=>x+y)/RT.length);
+ const h=save.h=save.h||[];h.push({e,t:dd,a:LA});if(h.length>40)h.shift();RT=[];persist()}
+function stats(){cur++;$('#menu').hidden=true;$('#game').hidden=true;$('#over').hidden=true;
+ const st=save.st||{};let n=0,s=0,b=1e9;
+ E.forEach((x,e)=>{const o=st[e];if(o&&x.rt){n+=o.n;s+=o.s;b=Math.min(b,o.b)}});
+ const h=(save.h||[]).filter(r=>E[r.e].rt).map(r=>r.a);
+ let ch='<p class="mut">Spiele ein paar Runden, dann erscheint hier dein Verlauf.</p>',tr='';
+ if(h.length>=2){const mn=Math.min(...h),mx=Math.max(...h),sp=Math.max(1,mx-mn),W=300,H=90;
+  const pl=h.map((v,i)=>`${(i/(h.length-1)*W).toFixed(1)},${(8+(v-mn)/sp*(H-16)).toFixed(1)}`).join(' ');
+  ch=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="110"><polyline points="${pl}" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><small class="mut">Ø pro Runde, letzte ${h.length} Runden (oben = schneller)</small>`}
+ if(h.length>=6){const av=a=>a.reduce((x,y)=>x+y)/a.length,r5=av(h.slice(-5)),d=av(h.slice(0,-5))-r5;
+  tr=`<p><b>${d>=0?'▲ '+Math.round(d)+' ms schneller als zuvor':'▼ '+Math.round(-d)+' ms langsamer als zuvor'}</b> <span class="mut">(letzte 5 Runden: Ø ${Math.round(r5)} ms)</span></p>`}
+ $('#stats').innerHTML=`<div class="hud"><button class="b" id="sb">← Menü</button><b>Statistik</b></div>
+<div class="sg"><div><strong>${n?Math.round(s/n):'–'}</strong><small>Ø Reaktion (ms)</small></div><div><strong>${n?Math.round(b):'–'}</strong><small>Bestzeit (ms)</small></div><div><strong>${n}</strong><small>Reaktionen</small></div></div>
+<div class="ex">${ch}${tr}</div>
+<div class="ex"><b>Nach Stufe</b>${tierChart()}</div>
+<div class="ex"><b>Pro Übung</b>${E.map((x,e)=>{const o=st[e];return`<div class="srow"><span>${x.ic} ${x.n}</span>${o?`<b>${Math.round(o.s/o.n)} ms</b><small>Best ${Math.round(o.b)} · ${o.n}×</small>`:'<small>noch keine Daten</small>'}${tl(e)}</div>`}).join('')}<small class="mut">Zahlenjagd: Zeit pro Zahl. Springball: Zeit bis zum Treffer. Beide zählen nicht in die Gesamtwertung.</small></div>
+<div class="ex"><b>Erfolge</b>${achHtml(n,n?s/n:0)}</div>
+<div class="row"><button class="b" id="sr">Statistik zurücksetzen</button></div>`;
+ $('#stats').hidden=false;$('#sb').onclick=menu;
+ $('#sr').onclick=function(){if(this.dataset.c){delete save.st;delete save.h;delete save.stt;persist();stats()}else{this.dataset.c=1;this.textContent='Wirklich löschen? Nochmal tippen'}}}
+let snd=save.snd!==0,foc=!!save.foc,AC;
+function beep(f,d=.08,v=.12,force){if((!snd||foc)&&!force)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const today=()=>new Date().toLocaleDateString('sv');
+async function l10(){const n=10;let p=0,h=0;
+ for(let i=0;i<n;i++){const k=i/(n-1),zw=Math.min(.45,lerp(.2,.07,k)*F.size),c=rnd(.2,.8),sp=lerp(.8,1.8,k)*(2-F.life),off=rnd(0,2);hud(i+1,n,h+' Treffer');
+  A.innerHTML=`<div class="tm"><div class="tk"><div class="zn" style="left:${(c-zw/2)*100}%;width:${zw*100}%"></div><div class="mk"></div></div><div class="hint mut">Tippe, wenn der Strich in der grünen Zone ist</div></div>`;
+  const mk=A.querySelector('.mk'),t0=performance.now();let m=0;
+  const loop=()=>{if(!mk.isConnected)return;const ph=((performance.now()-t0)/1000*sp+off)%2;m=ph<1?ph:2-ph;mk.style.left=m*100+'%';requestAnimationFrame(loop)};loop();
+  await aw(new Promise(res=>{A.onpointerdown=()=>res()}));A.onpointerdown=null;
+  const d=Math.abs(m-c)/(zw/2);p+=cl(100-d*35);
+  if(d<=1){h++;pop(A.clientWidth/2,A.clientHeight*.35,d<.3?'Perfekt!':'Treffer!')}else{flash();pop(A.clientWidth/2,A.clientHeight*.35,'Daneben',1)}
+  await aw(sleep(650));A.innerHTML=''}
+ return{score:cl(p/n),info:`${h} von ${n} in der Zone`}}
+async function l11(){const n=8,T=[];let err=0;
+ for(let i=0;i<n;i++){hud(i+1,n,err+' Fehler');msg('🎧','Warte auf den hohen Ton. Nicht vorher tippen!');
+  let early=false;A.onpointerdown=()=>{early=true};
+  const decoy=dd>=1&&Math.random()<.12+.06*dd;
+  await aw(sleep(rnd(1300,3600)));
+  if(early){err++;T.push(700);A.onpointerdown=null;msg('Zu früh! ✋');await aw(sleep(900));continue}
+  beep(decoy?220:880,.35,.3,1);
+  if(decoy){let hit=false;A.onpointerdown=()=>{hit=true};await aw(sleep(1100));A.onpointerdown=null;
+   if(hit){err++;T.push(700);flash();msg('Tiefer Ton! ✗')}else msg('Gut ignoriert ✓');await aw(sleep(700));continue}
+  const t0=performance.now();await aw(new Promise(r=>{A.onpointerdown=()=>r()}));
+  const t=performance.now()-t0;A.onpointerdown=null;rec(t);T.push(t);msg(Math.round(t)+' ms');await aw(sleep(800))}
+ const a=T.length?T.reduce((x,y)=>x+y)/T.length:600;
+ return{score:sc(a,170,420-35*dd),info:`Ø ${Math.round(a)} ms · ${err} Fehler`}}
+async function runPlan(plan,name){cur++;const id=cur;show();let tot=0;
+ try{for(let i=0;i<plan.length;i++){const[e,t]=plan[i];$('#lt').textContent=`${name} ${i+1}/${plan.length}`;$('#pr').textContent=`${E[e].n} · ${TI[t].n}`;$('#pt').textContent=i?'Ø '+Math.round(tot/i):'';
+  await intro(`${E[e].n} – ${TI[t].n}`,E[e].d,i?'Weiter':'Start');if(id!==cur)return;tot+=(await play(e,t)).score}}catch(x){return}
+ return Math.round(tot/plan.length)}
+function startDaily(){ctx={daily:1};let h=0;for(const c of today())h=(h*31+c.charCodeAt(0))>>>0;
+ const rd=()=>{h=(h+0x6D2B79F5)>>>0;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+ const ex=E.map((_,i)=>[rd(),i]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1]);
+ runPlan(ex.map(e=>[e,Math.floor(rd()*5)]),'Tages-Challenge').then(r=>{if(r!=null)finish({score:r,info:'Durchschnitt der 5 Tagesaufgaben'})})}
+async function startSurv(){cur++;const id=cur;ctx={surv:1};show();F=TI[1];dd=1;LA=0;
+ $('#lt').textContent='Überlebensmodus';$('#pr').textContent='Bereit';$('#pt').textContent='';
+ await intro('Überlebensmodus','Die Ziele werden immer schneller. 3 Leben: verpasste grüne Ziele und Treffer auf Rot kosten eins.');if(id!==cur)return;
+ RT=[];let lives=3,i=0,h=0;
+ try{while(lives>0){const life=Math.max(430,1300-i*32),go=Math.random()>Math.min(.35,.05+i*.01);
+   $('#pr').textContent='❤️'.repeat(lives);$('#pt').textContent=h+' Treffer';
+   const r=await aw(target({size:Math.max(38,82-i*1.4),life,cls:go?'go':'no'}));
+   if(go){if(r.hit)h++;else lives--}else if(r.hit)lives--;
+   i++;await aw(sleep(rnd(150,450)))}}catch(x){return}
+ RT=[];A.innerHTML='';finish({score:h,info:`${h} Treffer überlebt (15 / 30 / 50 für Sterne)`})}
+function extra(){const d=save['day_'+today()],sv=save.surv||{b:0,s:0},y=new Date(Date.now()-864e5).toLocaleDateString('sv'),sk=save.dd===today()||save.dd===y?save.sk||0:0;
+ return plan()+`<button class="lv mix" id="du"><div class="num">⚔️</div><div><b>Duell</b><small>Zwei Spieler, ein Gerät. Wer zuerst tippt, gewinnt den Punkt.</small></div></button><button class="lv mix" id="dly"><div class="num">🔥</div><div><b>Tages-Challenge</b><small>5 feste Aufgaben pro Tag. Serie: ${sk} ${sk===1?'Tag':'Tage'}.</small></div><div class="meta">${d?'<div class="st">'+stars(d.s)+'</div>Heute: '+d.b:'Heute offen'}</div></button><button class="lv mix" id="sv"><div class="num">🛡️</div><div><b>Überlebensmodus</b><small>Immer schneller, 3 Leben. Wie lange hältst du durch?</small></div><div class="meta"><div class="st">${stars(sv.s)}</div>${sv.b?'Rekord: '+sv.b:''}</div></button>`}
+function achHtml(n,avg){const ks=Object.entries(save).filter(([k])=>/^\d+_\d+$/.test(k));
+ const AL=[['⭐','Erster Stern','1 Stern holen',ks.some(([k,v])=>v.s>=1)],['🌟','Sternesammler','10 Level mit 3 Sternen',ks.filter(([k,v])=>v.s===3).length>=10],['💀','Wahnsinn!','Eine Wahnsinn-Stufe schaffen',ks.some(([k,v])=>k.endsWith('_4')&&v.s>=1)],['⚡','Blitzgescheit','Ø unter 250 ms (ab 50 Reaktionen)',n>=50&&avg<250],['🎯','Dauerläufer','500 Reaktionen',n>=500],['🔥','Serientäter','3 Tage Serie',(save.sk||0)>=3],['🛡️','Überlebenskünstler','30 Treffer im Überlebensmodus',(save.surv||{b:0}).b>=30],['🎲','Glückspilz','3 Sterne im Zufallslauf',(save.mix||{s:0}).s===3]];
+ return`<div class="ach">${AL.map(a=>`<div class="${a[3]?'on':''}"><span>${a[0]}</span><b>${a[1]}</b><small>${a[2]}</small></div>`).join('')}</div>`}
+$('#snd').textContent=snd?'🔊':'🔇';
+$('#snd').onclick=()=>{snd=!snd;save.snd=snd?1:0;persist();$('#snd').textContent=snd?'🔊':'🔇'};
+function tl(e){const q=(save.stt||{})[e];if(!q)return'';return`<div class="tl">${TI.map((t,i)=>q[i]?`<i>${t.n} Ø ${Math.round(q[i].s/q[i].n)} ms</i>`:'').join('')}</div>`}
+function tierChart(){const a=TI.map(()=>({n:0,s:0})),tt=save.stt||{};
+ E.forEach((x,e)=>{if(x.rt&&tt[e])TI.forEach((t,i)=>{const z=tt[e][i];if(z){a[i].n+=z.n;a[i].s+=z.s}})});
+ const v=a.map(z=>z.n?z.s/z.n:0),mx=Math.max(...v);
+ if(!mx)return'<p class="mut">Noch keine Daten. Spiele ein paar Level, dann erscheint hier der Vergleich.</p>';
+ return v.map((x,i)=>`<div class="bw"><span>${TI[i].n}</span><div><i style="width:${x/mx*100}%"></i></div><b>${x?Math.round(x)+' ms':'–'}</b></div>`).join('')+'<small class="mut">Ø Reaktionszeit je Stufe (ohne Zahlenjagd und Springball). Gezählt ab diesem Update.</small>'}
+function bump(){const p=save.pl=save.pl||{g:3,d:{}},k=today();p.d[k]=(p.d[k]||0)+1;const ks=Object.keys(p.d).sort();while(ks.length>60)delete p.d[ks.shift()]}
+function plan(){const p=save.pl||{g:3,d:{}},c=p.d[today()]||0,pc=Math.min(100,c/p.g*100);
+ let sk=0;const dt=new Date();if(c<p.g)dt.setDate(dt.getDate()-1);
+ for(;;){const k=dt.toLocaleDateString('sv');if((p.d[k]||0)>=p.g){sk++;dt.setDate(dt.getDate()-1)}else break}
+ return`<div class="ex plan"><div class="eh"><span class="num">📅</span><div><b>Tagesziel: ${Math.min(c,p.g)} von ${p.g} Runden</b><small>${c>=p.g?'Ziel erreicht! ✅':'Noch '+(p.g-c)+' bis zum Ziel'} · Ziel-Serie: ${sk} ${sk===1?'Tag':'Tage'}</small></div><button class="b" id="goal" style="margin-left:auto">Ziel ändern</button></div><div class="pb"><i style="width:${pc}%"></i></div></div>`}
+async function startDuel(){cur++;const id=cur;ctx={duel:1};show();$('#lt').textContent='Duell';$('#pr').textContent='Bereit';$('#pt').textContent='';
+ await intro('Duell','Zwei Spieler, ein Gerät: Jeder tippt auf seine Hälfte. Wer nach dem grünen Signal zuerst tippt, bekommt den Punkt. Frühstart = Punkt für den Gegner. Erster mit 5 Punkten gewinnt.','Duell starten');if(id!==cur)return;
+ const sc=[0,0],nm=['Spieler 2','Spieler 1'];let best=1e9;
+ A.innerHTML='<div class="duel"><div class="dz" id="d0" style="transform:rotate(180deg)"></div><div class="dz" id="d1"></div></div>';
+ const Z=[$('#d0'),$('#d1')];
+ try{while(sc[0]<5&&sc[1]<5){
+   Z.forEach((z,i)=>{z.className='dz';z.innerHTML=`<b>${sc[i]}</b><small>${nm[i]} · Warte auf Grün</small>`});
+   $('#pr').textContent='Duell';$('#pt').textContent=sc[1]+' : '+sc[0];
+   let who=-1,go=false,t0=0;
+   const w=new Promise(res=>Z.forEach((z,i)=>z.onpointerdown=()=>{if(who<0){who=i;res()}}));
+   sleep(rnd(1500,4000)).then(()=>{if(who<0&&id===cur){go=true;t0=performance.now();Z.forEach(z=>z.classList.add('go'));beep(880,.15,.2)}});
+   await aw(w);
+   const ok=go,win=ok?who:1-who,ms=Math.round(performance.now()-t0);
+   sc[win]++;if(ok&&ms<best)best=ms;
+   Z.forEach((z,i)=>{z.onpointerdown=null;z.classList.remove('go');z.classList.add(i===win?'win':'lose')});
+   Z[win].querySelector('small').textContent=ok?ms+' ms':'Gegner zu früh';
+   await aw(sleep(1400))}}catch(x){return}
+ A.innerHTML='';
+ $('#o-st').textContent='🏆';$('#o-sc').textContent=sc[1]+' : '+sc[0];$('#o-rk').textContent=(sc[1]>sc[0]?'Spieler 1':'Spieler 2')+' gewinnt!';
+ $('#o-in').textContent='Schnellste Reaktion: '+(best<1e9?best+' ms':'–');$('#o-best').textContent='';$('#o-next').hidden=true;$('#over').hidden=false}
+const T0=document.documentElement.getAttribute('data-theme');
+function applyTheme(){const r=document.documentElement,m=save.tm||'auto';
+ if(m==='auto'){T0?r.setAttribute('data-theme',T0):r.removeAttribute('data-theme')}else r.setAttribute('data-theme',m);
+ (save.ac&&save.ac!=='neon')?r.setAttribute('data-ac',save.ac):r.removeAttribute('data-ac');
+ document.body.classList.toggle('focus',!!save.foc)}
+function setup(){const m=save.tm||'auto',a=save.ac||'neon',S=$('#set');
+ S.innerHTML=`<summary><b>🎨 Design &amp; Fokus</b></summary><div class="opt"><small>Modus</small><div>${[['auto','Auto'],['light','Hell'],['dark','Dunkel']].map(x=>`<button class="b${m===x[0]?' sel':''}" data-m="${x[0]}">${x[1]}</button>`).join('')}</div><small>Akzentfarbe</small><div>${[['neon','#4f86ff,#a259ff'],['sun','#ff7a3d,#ff3d81'],['wald','#12b76a,#0aa5c0'],['mono','#8b94ad,#5b6478']].map(x=>`<button class="sw${a===x[0]?' sel':''}" data-a="${x[0]}" style="background:linear-gradient(135deg,${x[1]})" aria-label="${x[0]}"></button>`).join('')}</div><small>Fokus-Modus</small><div><button class="b${save.foc?' sel':''}" id="fo">${save.foc?'An':'Aus'}</button><small>Keine Töne, Pop-ups oder Zwischenstände</small></div></div>`;
+ S.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{save.tm=b.dataset.m;persist();applyTheme();setup()});
+ S.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{save.ac=b.dataset.a;persist();applyTheme();setup()});
+ $('#fo').onclick=()=>{save.foc=save.foc?0:1;foc=!!save.foc;persist();applyTheme();setup()}}
+addEventListener('keydown',e=>{if(e.key==='Escape')menu();if((e.key===' '||e.key==='Enter')&&$('#go')){e.preventDefault();$('#go').click()}});
+applyTheme();setup();
+async function l12(){const n=26,cols=3,rows=dd>=3?4:3,N=cols*rows;let p=0,g=0,e=0;
+ A.innerHTML=`<div class="gr" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${'<i></i>'.repeat(N)}</div>`;
+ const C=[...A.querySelectorAll('.gr i')],busy=new Set(),ps=[];
+ for(let i=0;i<n;i++){const k=i/(n-1),life=lerp(1100,560,k)*F.life,go=Math.random()>.25;hud(i+1,n,e+' Fehler');
+  const f=C.map((c,j)=>j).filter(j=>!busy.has(j));if(!f.length){await aw(sleep(150));i--;continue}
+  const j=f[ri(0,f.length-1)];busy.add(j);if(go)g++;
+  ps.push(new Promise(res=>{const c=C[j],t0=performance.now();let d=false;
+   const fin=r=>{if(d)return;d=true;c.className='';c.onpointerdown=null;busy.delete(j);res(r)};
+   c.className=go?'on':'bad';
+   c.onpointerdown=ev=>{ev.stopPropagation();const t=performance.now()-t0;if(go)rec(t);pop(c.offsetLeft+c.offsetWidth/2,c.offsetTop+c.offsetHeight/2,go?Math.round(t)+' ms':'✗',!go);fin({hit:true,t})};
+   setTimeout(()=>{if(!d&&go)flash();fin({hit:false})},life)}).then(r=>{if(go){if(r.hit)p+=pts(r,life)}else if(r.hit){p-=100;e++}}));
+  await aw(sleep(rnd(220,520)*lerp(1,.7,k)))}
+ await aw(Promise.all(ps));A.innerHTML='';
+ return{score:cl(p/g),info:`${e} Fehlgriffe bei Rot`}}
+function faller({size,dur,cls}){return new Promise(res=>{
+ const e=document.createElement('div'),w=A.clientWidth,h=A.clientHeight,x=rnd(8,w-size-8);
+ e.className='t '+cls;e.style.cssText=`width:${size}px;height:${size}px;left:${x}px;top:${-size}px;animation:none`;
+ const t0=performance.now();let d=false;const fin=r=>{if(d)return;d=true;e.remove();res(r)};
+ e.onpointerdown=ev=>{ev.stopPropagation();const t=performance.now()-t0;pop(x+size/2,e.offsetTop+size/2,cls==='no'?'✗':'Gefangen!',cls==='no');fin({hit:true,t})};
+ A.appendChild(e);e.getBoundingClientRect();e.style.transition=`top ${dur}ms linear`;e.style.top=h+'px';
+ setTimeout(()=>{if(!d&&cls!=='no')flash();fin({hit:false})},dur)})}
+async function l13(){const n=18;let p=0,g=0,e=0;const ps=[];
+ for(let i=0;i<n;i++){const k=i/(n-1),dur=lerp(2600,1300,k)*F.life*1.1,go=!(dd>=1&&Math.random()<.2);hud(i+1,n,e+' Fehler');
+  if(go)g++;
+  ps.push(faller({size:lerp(64,44,k)*F.size,dur,cls:go?'go':'no'}).then(r=>{if(go){if(r.hit)p+=pts(r,dur)}else if(r.hit){p-=100;e++;flash()}}));
+  await aw(sleep(rnd(350,800)*lerp(1,.6,k)))}
+ await aw(Promise.all(ps));
+ return{score:cl(p/g),info:`${e} rote Fallen erwischt`}}
+async function l14(){const R=6+dd,sp=lerp(620,260,dd/4),col=['#ff4d5e','#3b9cff','#2ee59d','#ffd23f'];let seq=[],done=0;
+ A.innerHTML=`<div class="gr sm">${col.map(c=>`<i style="--c:${c}"></i>`).join('')}</div>`;
+ const P=[...A.querySelectorAll('.gr i')];
+ const lit=async(i,ms)=>{P[i].classList.add('lt');beep(300+i*130,ms/1000*.8,.12);await aw(sleep(ms));P[i].classList.remove('lt');await aw(sleep(120))};
+ for(let r=0;r<R;r++){seq.push(ri(0,3));if(r===0)seq.push(ri(0,3));hud(r+1,R,'Länge '+seq.length);
+  P.forEach(q=>q.onpointerdown=null);await aw(sleep(700));
+  for(const i of seq)await lit(i,sp);
+  let ok=true;
+  for(let q=0;q<seq.length&&ok;q++){const got=await aw(new Promise(res=>P.forEach((x,i)=>x.onpointerdown=()=>res(i))));
+   P[got].classList.add('lt');setTimeout(()=>P[got].classList.remove('lt'),150);beep(300+got*130,.1,.12);if(got!==seq[q])ok=false}
+  if(!ok){flash();break}done++;await aw(sleep(400))}
+ A.innerHTML='';
+ return{score:cl(100*done/R),info:`${done} von ${R} Runden gemeistert (Folge bis ${seq.length})`}}
+function ptarget({size,life}){return new Promise(res=>{
+ const e=document.createElement('div'),w=A.clientWidth,h=A.clientHeight,a=rnd(0,6.283);
+ const x=w/2+Math.cos(a)*(w/2-size/2-10)*rnd(.72,1),y=h/2+Math.sin(a)*(h/2-size/2-10)*rnd(.72,1);
+ e.className='t go life';e.style.cssText=`width:${size}px;height:${size}px;left:${x-size/2}px;top:${y-size/2}px;--life:${life}ms`;
+ const t0=performance.now();let d=false;const fin=r=>{if(d)return;d=true;e.remove();res(r)};
+ e.onpointerdown=ev=>{ev.stopPropagation();const t=performance.now()-t0;rec(t);pop(x,y,Math.round(t)+' ms');fin({hit:true,t})};
+ A.appendChild(e);setTimeout(()=>{if(!d)flash();fin({hit:false})},life)})}
+async function l15(){const n=20;let p=0,h=0;
+ A.innerHTML='<div class="fx">+</div><div class="hn">Blick starr auf das Kreuz. Ziele nur mit dem Augenwinkel sehen!</div>';
+ for(let i=0;i<n;i++){const k=i/(n-1),life=lerp(1300,650,k)*F.life;hud(i+1,n,h+' Treffer');
+  const r=await aw(ptarget({size:lerp(72,50,k)*F.size,life}));if(r.hit){h++;p+=pts(r,life)}
+  await aw(sleep(rnd(250,700)))}
+ A.innerHTML='';return{score:cl(p/n),info:`${h} von ${n} getroffen`}}
+async function l16(){const id=cur,n=14,iv=lerp(1300,800,dd/4);let p=0,h=0,sev=0,last=0;
+ A.innerHTML='<div class="fx big">·</div><div class="hn">Zähle die 7er in der Mitte und tippe nebenbei die Ziele am Rand</div>';
+ const C=A.querySelector('.fx');
+ const tm=setInterval(()=>{if(id!==cur){clearInterval(tm);return}let d;do{d=Math.random()<.2?7:ri(1,9)}while(d===last);last=d;if(d===7)sev++;C.textContent=d},iv);
+ try{for(let i=0;i<n;i++){const k=i/(n-1),life=lerp(1500,800,k)*F.life;hud(i+1,n,h+' Treffer');
+   const r=await aw(ptarget({size:lerp(70,50,k)*F.size,life}));if(r.hit){h++;p+=pts(r,life)}
+   await aw(sleep(rnd(350,800)))}}finally{clearInterval(tm)}
+ const o=[sev];for(const d of[1,-1,2,-2,3]){if(o.length<4&&sev+d>=0)o.push(sev+d)}o.sort(()=>Math.random()-.5);
+ A.innerHTML=`<div class="stroop"><div class="hint">Wie oft war die 7 in der Mitte zu sehen?</div><div class="opts">${o.map(v=>`<button>${v}</button>`).join('')}</div></div>`;
+ const bs=[...A.querySelectorAll('.opts button')];
+ const got=await aw(new Promise(res=>bs.forEach((b,j)=>b.onpointerdown=()=>res(o[j]))));
+ return{score:cl(p/n*.65+(got===sev?35:0)),info:`${h} von ${n} Zielen · die 7 kam ${sev}× (${got===sev?'richtig':'du: '+got})`}}
+async function l17(){const n=10,T=[];let wrong=0;
+ for(let r=0;r<n;r++){const k=r/(n-1),cols=3+Math.round(k*2)+(dd>=3?1:0),rows=cols+1,N=cols*rows,hue=ri(0,360),d=[26,18,12,8,5][dd]*(Math.random()<.5?-1:1),odd=ri(0,N-1);hud(r+1,n,wrong+' Fehler');
+  A.innerHTML=`<div class="gr sc" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${Array.from({length:N},(_,i)=>`<i style="background:hsl(${hue} 70% ${i===odd?55+d:55}%)"></i>`).join('')}</div>`;
+  const C=[...A.querySelectorAll('.gr i')],t0=performance.now();let pen=0;
+  await aw(new Promise(res=>C.forEach((c,i)=>c.onpointerdown=()=>{if(i===odd)res();else{pen+=1500;wrong++;flash();hud(r+1,n,wrong+' Fehler')}})));
+  T.push(performance.now()-t0+pen);A.innerHTML='';await aw(sleep(250))}
+ const a=T.reduce((x,y)=>x+y)/n;
+ return{score:sc(a,1200,5000),info:`Ø ${(a/1000).toFixed(1)} s pro Bild · ${wrong} Fehler`}}
+$('#back').onclick=menu;$('#o-menu').onclick=menu;
+$('#o-again').onclick=()=>ctx.duel?startDuel():ctx.mix?startMix():ctx.surv?startSurv():ctx.daily?startDaily():start(ctx.e,ctx.t);$('#o-next').onclick=()=>start(ctx.e,ctx.t+1);
+menu();
+</script>
+</body>
+</html>
